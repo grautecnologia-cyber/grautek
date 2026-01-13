@@ -9,7 +9,15 @@ if (!fs.existsSync(dataDir)) {
 }
 
 const dbPath = path.join(dataDir, "grautek.db");
-const sqlite = new Database(dbPath);
-sqlite.pragma("foreign_keys = ON");
+
+let sqlite: Database.Database;
+try {
+  sqlite = new Database(dbPath);
+  sqlite.pragma("foreign_keys = ON");
+  console.log(`Database connected: ${dbPath}`);
+} catch (err) {
+  console.error(`Failed to connect to database at ${dbPath}:`, err);
+  process.exit(1);
+}
 
 export const db = drizzle(sqlite);
