@@ -1,11 +1,43 @@
 import express, { type Request, Response, NextFunction } from "express";
 import cors from "cors";
 import { createServer } from "http";
+import path from "path";
+import fs from "fs";
 
 const app = express();
 const httpServer = createServer(app);
 
 const port = parseInt(process.env.PORT || "5000", 10);
+const isProduction = process.env.NODE_ENV === "production";
+
+app.get('/health', (_req, res) => {
+  res.status(200).send('OK');
+});
+
+if (isProduction) {
+  const distPath = path.join(process.cwd(), "dist", "public");
+  const indexPath = path.join(distPath, "index.html");
+  
+  if (fs.existsSync(distPath) && fs.existsSync(indexPath)) {
+    console.log(`Serving static files from: ${distPath}`);
+    
+    app.use(express.static(distPath, {
+      maxAge: '1d',
+      etag: true,
+      index: false,
+    }));
+    
+    app.get('/', (_req, res) => {
+      res.sendFile(indexPath);
+    });
+  } else {
+    console.error(`Build directory not found: ${distPath}`);
+    app.get('/', (_req, res) => {
+      res.status(200).send('<!DOCTYPE html><html><head><title>Grautek</title></head><body>Loading...</body></html>');
+    });
+  }
+}
+
 httpServer.listen(
   {
     port,
@@ -16,18 +48,6 @@ httpServer.listen(
     console.log(`Server listening on port ${port}`);
   },
 );
-
-app.get('/health', (_req, res) => {
-  res.status(200).send('OK');
-});
-
-let routesReady = false;
-app.get('/', (req, res, next) => {
-  if (routesReady) {
-    return next();
-  }
-  res.status(200).send('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Grautek</title></head><body><p>Loading...</p><script>setTimeout(()=>location.reload(),1000)</script></body></html>');
-});
 
 app.use(cors({
   origin: true,
@@ -100,14 +120,19 @@ app.use((req, res, next) => {
     throw err;
   });
 
-  if (process.env.NODE_ENV === "production") {
-    const { serveStatic } = await import("./static");
-    serveStatic(app);
-  } else {
+  if (!isProduction) {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
+  } else {
+    const distPath = path.join(process.cwd(), "dist", "public");
+    const indexPath = path.join(distPath, "index.html");
+    
+    if (fs.existsSync(indexPath)) {
+      app.use("*", (_req, res) => {
+        res.sendFile(indexPath);
+      });
+    }
   }
 
-  routesReady = true;
   log(`Routes and static files configured`);
 })();
