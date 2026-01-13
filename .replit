@@ -7,9 +7,9 @@ channel = "stable-24_05"
 packages = ["libGL", "libGLU", "nano"]
 
 [deployment]
-deploymentTarget = "autoscale"
+deploymentTarget = "vm"
 build = ["npm", "run", "build"]
-run = ["npm", "run", "start"]
+run = ["node", "dist/index.cjs"]
 publicDir = "dist/public"
 
 [[ports]]
