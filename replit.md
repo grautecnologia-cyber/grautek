@@ -4,6 +4,8 @@
 Grautek is a comprehensive e-commerce website for a technology and electronics store located in Belford Roxo, Rio de Janeiro, Brazil. The store specializes in selling and repairing video games, notebooks, smartphones, tablets, and other electronic devices.
 
 ## Recent Changes
+- **January 2026**: Migrated from Neon Postgres to SQLite for production deployment (VM mode)
+- **January 2026**: Exported all 380 products and 83 PC components from Postgres to SQLite
 - **December 2024**: Initial MVP implementation with complete frontend and backend
 
 ## Project Architecture
@@ -17,42 +19,42 @@ Grautek is a comprehensive e-commerce website for a technology and electronics s
 
 ### Backend (Express + TypeScript)
 - **Framework**: Express.js
-- **Storage**: In-memory storage (MemStorage)
-- **API**: RESTful endpoints for products, services, and shipping
+- **Database**: SQLite (better-sqlite3) - stored at `data/grautek.db`
+- **ORM**: Drizzle ORM with SQLite adapter
+- **API**: RESTful endpoints for products, services, PC components, and shipping
+
+### Database
+- **Development**: SQLite local file (`data/grautek.db`)
+- **Production**: SQLite (requires VM deployment for persistence)
+- **Migration**: Use `server/export-postgres-to-sqlite.ts` to sync from Neon Postgres
 
 ### Key Features
-1. **Product Catalog**: 50+ products across categories (video games, controls, notebooks, PCs, parts, printers, phones, tablets)
-2. **Shopping Cart**: Persistent cart with localStorage, quantity management
-3. **WhatsApp Checkout**: Generates pre-formatted messages for order completion
-4. **Service Booking**: Technical assistance request system
-5. **Shipping Calculator**: Simulated Correios/SEDEX pricing
-6. **Admin Dashboard**: Product CRUD management
+1. **Product Catalog**: 380 products across categories (video games, controls, notebooks, PCs, parts, phones, tablets)
+2. **PC Builder (Monte seu PC)**: 83 components with compatibility checking (Intel, AMD, Xeon platforms)
+3. **Shopping Cart**: Persistent cart with localStorage, quantity management
+4. **WhatsApp Checkout**: Generates pre-formatted messages for order completion
+5. **Service Booking**: Technical assistance request system
+6. **Shipping Calculator**: Simulated Correios/SEDEX pricing
+7. **Admin Dashboard**: Product and PC component CRUD management
 
 ## File Structure
 ```
 client/
   src/
     components/         # Reusable UI components
-      Header.tsx        # Navigation with search and cart
-      CartDrawer.tsx    # Shopping cart slide-out panel
-      ProductCard.tsx   # Product display card
-      HeroSection.tsx   # Homepage hero banner
-      ServiceSection.tsx # Services showcase
-      Footer.tsx        # Site footer with contacts
-    contexts/
-      CartContext.tsx   # Cart state management
-      ThemeContext.tsx  # Dark/light theme toggle
-    pages/
-      Home.tsx          # Landing page
-      Products.tsx      # Product catalog with filters
-      Services.tsx      # Repair services page
-      Contact.tsx       # Contact information
-      Admin.tsx         # Admin product management
+    contexts/           # React contexts (Cart, Theme)
+    pages/              # Page components
+    lib/                # Utility functions
 server/
-  routes.ts            # API endpoints
-  storage.ts           # In-memory data storage
+  db.ts                 # SQLite database connection
+  storage.ts            # SQLiteStorage class (data access layer)
+  routes.ts             # API endpoints
+  export-postgres-to-sqlite.ts  # Migration script
+data/
+  grautek.db            # SQLite database file
 shared/
-  schema.ts            # TypeScript types and Zod schemas
+  schema.ts             # TypeScript types and Zod schemas
+  schema-sqlite.ts      # Drizzle SQLite table definitions
 ```
 
 ## API Endpoints
@@ -61,9 +63,19 @@ shared/
 - `POST /api/products` - Create product (admin)
 - `PATCH /api/products/:id` - Update product (admin)
 - `DELETE /api/products/:id` - Delete product (admin)
+- `GET /api/pc-components` - List all PC components
+- `GET /api/pc-components/:id` - Get single component
+- `POST /api/pc-components` - Create component (admin)
+- `PATCH /api/pc-components/:id` - Update component (admin)
+- `DELETE /api/pc-components/:id` - Delete component (admin)
 - `GET /api/service-bookings` - List service bookings
 - `POST /api/service-bookings` - Create booking
 - `POST /api/shipping/calculate` - Calculate shipping costs
+
+## Deployment
+- **Mode**: VM (required for SQLite file persistence)
+- **Build**: `npm run build`
+- **Run**: `node dist/index.cjs`
 
 ## Business Information
 - **Store**: Loja Grautek
