@@ -9,7 +9,7 @@ packages = ["libGL", "libGLU", "nano"]
 [deployment]
 deploymentTarget = "vm"
 build = ["npm", "run", "build"]
-run = ["node", "dist/index.cjs"]
+run = ["node", "dist/index.js"]
 publicDir = "dist/public"
 
 [[ports]]
