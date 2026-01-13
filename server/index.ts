@@ -28,6 +28,10 @@ app.use(
 
 app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
+app.get('/health', (_req, res) => {
+  res.status(200).send('OK');
+});
+
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",

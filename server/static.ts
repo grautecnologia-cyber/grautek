@@ -3,7 +3,6 @@ import fs from "fs";
 import path from "path";
 
 export function serveStatic(app: Express) {
-  // Use process.cwd() for consistent path resolution in bundled production builds
   const distPath = path.join(process.cwd(), "dist", "public");
   
   if (!fs.existsSync(distPath)) {
@@ -15,14 +14,18 @@ export function serveStatic(app: Express) {
 
   console.log(`Serving static files from: ${distPath}`);
 
-  // Serve static assets with caching
+  const indexPath = path.join(distPath, "index.html");
+
+  app.get('/', (_req, res) => {
+    res.sendFile(indexPath);
+  });
+
   app.use(express.static(distPath, {
     maxAge: '1d',
     etag: true,
   }));
 
-  // SPA fallback - serve index.html for all non-API routes
   app.use("*", (_req, res) => {
-    res.sendFile(path.join(distPath, "index.html"));
+    res.sendFile(indexPath);
   });
 }
