@@ -1,4 +1,4 @@
-import { SqliteStorage } from "./sqlite-storage";
+import { PostgresStorage } from "./postgres-storage";
 import { eq, like, or, desc, sql, and } from "drizzle-orm";
 import { db, reportDatabaseError, clearDatabaseError } from "./db";
 import {
@@ -673,4 +673,4 @@ export class PostgresStorage implements IStorage {
   }
 }
 
-export const storage = new SqliteStorage();
+export const storage = new PostgresStorage();
