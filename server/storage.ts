@@ -1,10 +1,14 @@
-import { PostgresStorage } from "./postgres-storage";
-import { eq, like, or, desc, sql, and } from "drizzle-orm";
+import { eq, like, or, desc, sql as sqlOp } from "drizzle-orm";
 import { db } from "./db";
 import {
   products,
   serviceBookings,
   pcComponents,
+  insertProductDBSchema,
+  insertServiceBookingDBSchema,
+  insertPCComponentDBSchema,
+} from "../shared/schema-sqlite";
+import {
   type Product,
   type InsertProduct,
   type ServiceBooking,
@@ -13,65 +17,6 @@ import {
   type PCComponent,
   type InsertPCComponent,
 } from "@shared/schema";
-
-const DEFAULT_QUERY_TIMEOUT = 5000;
-
-class QueryTimeoutError extends Error {
-  constructor(timeout: number) {
-    super(`Query timeout after ${timeout}ms`);
-    this.name = "QueryTimeoutError";
-  }
-}
-
-async function withTimeout<T>(
-  promise: Promise<T>,
-  timeout = DEFAULT_QUERY_TIMEOUT,
-): Promise<T> {
-  let timeoutId: NodeJS.Timeout;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(
-      () => reject(new QueryTimeoutError(timeout)),
-      timeout,
-    );
-  });
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    clearTimeout(timeoutId!);
-  }
-}
-
-async function withRetry<T>(
-  queryFn: () => Promise<T>,
-  retries = 2,
-): Promise<T> {
-  try {
-    return await withTimeout(queryFn());
-  } catch (err) {
-    if (retries > 0 && isConnectionError(err)) {
-      console.warn(`DB_RETRY: Retrying query, ${retries} attempts left...`);
-      await new Promise((r) => setTimeout(r, 300));
-      return withRetry(queryFn, retries - 1);
-    }
-    throw err;
-  }
-}
-
-function isConnectionError(error: unknown): boolean {
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return (
-      msg.includes("fetch failed") ||
-      msg.includes("connection") ||
-      msg.includes("socket") ||
-      msg.includes("network") ||
-      msg.includes("econnrefused") ||
-      msg.includes("timeout") ||
-      error.name === "QueryTimeoutError"
-    );
-  }
-  return false;
-}
 
 function handleDatabaseError(error: unknown): never {
   console.error("DATABASE_ERROR:", error);
@@ -123,7 +68,7 @@ export interface IStorage {
   getPCComponentCount(): Promise<number>;
 }
 
-function dbProductToProduct(row: typeof products.$inferSelect): Product {
+function dbProductToProduct(row: any): Product {
   let imageUrls: string[] = [];
   try {
     if (row.imageUrls) {
@@ -153,13 +98,11 @@ function dbProductToProduct(row: typeof products.$inferSelect): Product {
     stock: row.stock || 1,
     imageUrl: row.imageUrl || undefined,
     imageUrls: imageUrls,
-    featured: row.featured || false,
+    featured: Boolean(row.featured),
   };
 }
 
-function dbServiceBookingToServiceBooking(
-  row: typeof serviceBookings.$inferSelect,
-): ServiceBooking {
+function dbServiceBookingToServiceBooking(row: any): ServiceBooking {
   return {
     id: row.uuid,
     serviceType: row.serviceType as any,
@@ -170,13 +113,11 @@ function dbServiceBookingToServiceBooking(
     problemDescription: row.problemDescription,
     preferredDate: row.preferredDate || undefined,
     status: row.status as any,
-    createdAt: row.createdAt?.toISOString() || new Date().toISOString(),
+    createdAt: row.createdAt ? new Date(row.createdAt * 1000).toISOString() : new Date().toISOString(),
   };
 }
 
-function dbPCComponentToComponent(
-  row: typeof pcComponents.$inferSelect,
-): PCComponent {
+function dbPCComponentToComponent(row: any): PCComponent {
   let specs = {};
   try {
     if (row.specs) {
@@ -207,36 +148,16 @@ function dbPCComponentToComponent(
   };
 }
 
-export class PostgresStorage implements IStorage {
+export class SQLiteStorage implements IStorage {
   async getProducts(): Promise<Product[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select({
-            id: products.id,
-            uuid: products.uuid,
-            name: products.name,
-            description: products.description,
-            price: products.price,
-            originalPrice: products.originalPrice,
-            category: products.category,
-            subcategory: products.subcategory,
-            condition: products.condition,
-            stock: products.stock,
-            imageUrl: products.imageUrl,
-            imageUrls: products.imageUrls,
-            featured: products.featured,
-            brand: products.brand,
-            model: products.model,
-            createdAt: products.createdAt,
-            updatedAt: products.updatedAt,
-          })
-          .from(products)
-          .orderBy(desc(products.createdAt)),
-      );
-      
+      const rows = db
+        .select()
+        .from(products)
+        .orderBy(desc(products.createdAt))
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
-      return rows.map(dbProductToProduct as any);
+      return rows.map(dbProductToProduct);
     } catch (error) {
       handleDatabaseError(error);
     }
@@ -248,10 +169,7 @@ export class PostgresStorage implements IStorage {
 
   async getProduct(id: string): Promise<Product | undefined> {
     try {
-      const rows = await withRetry(() =>
-        db.select().from(products).where(eq(products.uuid, id)),
-      );
-      
+      const rows = db.select().from(products).where(eq(products.uuid, id)).all();
       return rows[0] ? dbProductToProduct(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -260,14 +178,12 @@ export class PostgresStorage implements IStorage {
 
   async getProductsByCategory(category: ProductCategory): Promise<Product[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select()
-          .from(products)
-          .where(eq(products.category, category))
-          .orderBy(desc(products.createdAt)),
-      );
-      
+      const rows = db
+        .select()
+        .from(products)
+        .where(eq(products.category, category))
+        .orderBy(desc(products.createdAt))
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct);
     } catch (error) {
@@ -277,35 +193,15 @@ export class PostgresStorage implements IStorage {
 
   async getFeaturedProducts(limit: number = 20): Promise<Product[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select({
-            id: products.id,
-            uuid: products.uuid,
-            name: products.name,
-            description: products.description,
-            price: products.price,
-            originalPrice: products.originalPrice,
-            category: products.category,
-            subcategory: products.subcategory,
-            condition: products.condition,
-            stock: products.stock,
-            imageUrl: products.imageUrl,
-            imageUrls: products.imageUrls,
-            featured: products.featured,
-            brand: products.brand,
-            model: products.model,
-            createdAt: products.createdAt,
-            updatedAt: products.updatedAt,
-          })
-          .from(products)
-          .where(eq(products.featured, true))
-          .orderBy(desc(products.createdAt))
-          .limit(limit),
-      );
-      
+      const rows = db
+        .select()
+        .from(products)
+        .where(eq(products.featured, true))
+        .orderBy(desc(products.createdAt))
+        .limit(limit)
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
-      return rows.map(dbProductToProduct as any);
+      return rows.map(dbProductToProduct);
     } catch (error) {
       handleDatabaseError(error);
     }
@@ -314,21 +210,19 @@ export class PostgresStorage implements IStorage {
   async searchProducts(query: string): Promise<Product[]> {
     try {
       const searchTerm = `%${query}%`;
-      const rows = await withRetry(() =>
-        db
-          .select()
-          .from(products)
-          .where(
-            or(
-              like(products.name, searchTerm),
-              like(products.description, searchTerm),
-              like(products.brand, searchTerm),
-              like(products.model, searchTerm),
-            ),
-          )
-          .orderBy(desc(products.createdAt)),
-      );
-      
+      const rows = db
+        .select()
+        .from(products)
+        .where(
+          or(
+            like(products.name, searchTerm),
+            like(products.description, searchTerm),
+            like(products.brand, searchTerm),
+            like(products.model, searchTerm),
+          ),
+        )
+        .orderBy(desc(products.createdAt))
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct);
     } catch (error) {
@@ -354,18 +248,11 @@ export class PostgresStorage implements IStorage {
         imageUrls: JSON.stringify(product.imageUrls || []),
         featured: product.featured || false,
       };
-      if (
-        product.originalPrice !== undefined &&
-        product.originalPrice !== null
-      ) {
+      if (product.originalPrice !== undefined && product.originalPrice !== null) {
         values.originalPrice = product.originalPrice;
       }
-      await db.insert(products).values(values);
-      const rows = await db
-        .select()
-        .from(products)
-        .where(eq(products.uuid, uuid));
-      
+      db.insert(products).values(values).run();
+      const rows = db.select().from(products).where(eq(products.uuid, uuid)).all();
       return dbProductToProduct(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -379,8 +266,7 @@ export class PostgresStorage implements IStorage {
     try {
       const existing = await this.getProduct(id);
       if (!existing) return undefined;
-      await db
-        .update(products)
+      db.update(products)
         .set({
           name: product.name ?? existing.name,
           description: product.description ?? existing.description,
@@ -397,10 +283,9 @@ export class PostgresStorage implements IStorage {
             ? JSON.stringify(product.imageUrls)
             : JSON.stringify(existing.imageUrls),
           featured: product.featured ?? existing.featured,
-          updatedAt: new Date(),
         })
-        .where(eq(products.uuid, id));
-      
+        .where(eq(products.uuid, id))
+        .run();
       return this.getProduct(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -411,8 +296,7 @@ export class PostgresStorage implements IStorage {
     try {
       const existing = await this.getProduct(id);
       if (!existing) return false;
-      await db.delete(products).where(eq(products.uuid, id));
-      
+      db.delete(products).where(eq(products.uuid, id)).run();
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -421,10 +305,10 @@ export class PostgresStorage implements IStorage {
 
   async getProductCount(): Promise<number> {
     try {
-      const result = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(products);
-      
+      const result = db
+        .select({ count: sqlOp<number>`count(*)` })
+        .from(products)
+        .all();
       return Number(result[0]?.count) || 0;
     } catch (error) {
       handleDatabaseError(error);
@@ -433,13 +317,11 @@ export class PostgresStorage implements IStorage {
 
   async getServiceBookings(): Promise<ServiceBooking[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select()
-          .from(serviceBookings)
-          .orderBy(desc(serviceBookings.createdAt)),
-      );
-      
+      const rows = db
+        .select()
+        .from(serviceBookings)
+        .orderBy(desc(serviceBookings.createdAt))
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbServiceBookingToServiceBooking);
     } catch (error) {
@@ -449,11 +331,11 @@ export class PostgresStorage implements IStorage {
 
   async getServiceBooking(id: string): Promise<ServiceBooking | undefined> {
     try {
-      const rows = await db
+      const rows = db
         .select()
         .from(serviceBookings)
-        .where(eq(serviceBookings.uuid, id));
-      
+        .where(eq(serviceBookings.uuid, id))
+        .all();
       return rows[0] ? dbServiceBookingToServiceBooking(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -465,7 +347,7 @@ export class PostgresStorage implements IStorage {
   ): Promise<ServiceBooking> {
     try {
       const uuid = generateUUID();
-      await db.insert(serviceBookings).values({
+      db.insert(serviceBookings).values({
         uuid,
         serviceType: booking.serviceType,
         customerName: booking.customerName,
@@ -475,12 +357,12 @@ export class PostgresStorage implements IStorage {
         problemDescription: booking.problemDescription,
         preferredDate: booking.preferredDate || null,
         status: "pending",
-      });
-      const rows = await db
+      }).run();
+      const rows = db
         .select()
         .from(serviceBookings)
-        .where(eq(serviceBookings.uuid, uuid));
-      
+        .where(eq(serviceBookings.uuid, uuid))
+        .all();
       return dbServiceBookingToServiceBooking(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -492,11 +374,10 @@ export class PostgresStorage implements IStorage {
     status: ServiceBooking["status"],
   ): Promise<ServiceBooking | undefined> {
     try {
-      await db
-        .update(serviceBookings)
+      db.update(serviceBookings)
         .set({ status })
-        .where(eq(serviceBookings.uuid, id));
-      
+        .where(eq(serviceBookings.uuid, id))
+        .run();
       return this.getServiceBooking(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -507,8 +388,7 @@ export class PostgresStorage implements IStorage {
     try {
       const existing = await this.getServiceBooking(id);
       if (!existing) return false;
-      await db.delete(serviceBookings).where(eq(serviceBookings.uuid, id));
-      
+      db.delete(serviceBookings).where(eq(serviceBookings.uuid, id)).run();
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -517,13 +397,11 @@ export class PostgresStorage implements IStorage {
 
   async getPCComponents(): Promise<PCComponent[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select()
-          .from(pcComponents)
-          .orderBy(pcComponents.type, pcComponents.name),
-      );
-      
+      const rows = db
+        .select()
+        .from(pcComponents)
+        .orderBy(pcComponents.type, pcComponents.name)
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbPCComponentToComponent);
     } catch (error) {
@@ -537,11 +415,11 @@ export class PostgresStorage implements IStorage {
 
   async getPCComponent(id: string): Promise<PCComponent | undefined> {
     try {
-      const rows = await db
+      const rows = db
         .select()
         .from(pcComponents)
-        .where(eq(pcComponents.uuid, id));
-      
+        .where(eq(pcComponents.uuid, id))
+        .all();
       return rows[0] ? dbPCComponentToComponent(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -550,14 +428,12 @@ export class PostgresStorage implements IStorage {
 
   async getPCComponentsByType(type: string): Promise<PCComponent[]> {
     try {
-      const rows = await withRetry(() =>
-        db
-          .select()
-          .from(pcComponents)
-          .where(eq(pcComponents.type, type))
-          .orderBy(pcComponents.name),
-      );
-      
+      const rows = db
+        .select()
+        .from(pcComponents)
+        .where(eq(pcComponents.type, type))
+        .orderBy(pcComponents.name)
+        .all();
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbPCComponentToComponent);
     } catch (error) {
@@ -587,19 +463,16 @@ export class PostgresStorage implements IStorage {
         values.tdp = component.tdp;
       if (component.wattage !== undefined && component.wattage !== null)
         values.wattage = component.wattage;
-      if (
-        component.maxGpuLength !== undefined &&
-        component.maxGpuLength !== null
-      )
+      if (component.maxGpuLength !== undefined && component.maxGpuLength !== null)
         values.maxGpuLength = component.maxGpuLength;
       if (component.gpuLength !== undefined && component.gpuLength !== null)
         values.gpuLength = component.gpuLength;
-      await db.insert(pcComponents).values(values);
-      const rows = await db
+      db.insert(pcComponents).values(values).run();
+      const rows = db
         .select()
         .from(pcComponents)
-        .where(eq(pcComponents.uuid, uuid));
-      
+        .where(eq(pcComponents.uuid, uuid))
+        .all();
       return dbPCComponentToComponent(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -613,8 +486,7 @@ export class PostgresStorage implements IStorage {
     try {
       const existing = await this.getPCComponent(id);
       if (!existing) return undefined;
-      await db
-        .update(pcComponents)
+      db.update(pcComponents)
         .set({
           type: component.type ?? existing.type,
           name: component.name ?? existing.name,
@@ -634,10 +506,9 @@ export class PostgresStorage implements IStorage {
           maxGpuLength: component.maxGpuLength ?? existing.maxGpuLength,
           gpuLength: component.gpuLength ?? existing.gpuLength,
           stock: component.stock ?? existing.stock,
-          updatedAt: new Date(),
         })
-        .where(eq(pcComponents.uuid, id));
-      
+        .where(eq(pcComponents.uuid, id))
+        .run();
       return this.getPCComponent(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -648,8 +519,7 @@ export class PostgresStorage implements IStorage {
     try {
       const existing = await this.getPCComponent(id);
       if (!existing) return false;
-      await db.delete(pcComponents).where(eq(pcComponents.uuid, id));
-      
+      db.delete(pcComponents).where(eq(pcComponents.uuid, id)).run();
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -658,10 +528,10 @@ export class PostgresStorage implements IStorage {
 
   async getPCComponentCount(): Promise<number> {
     try {
-      const result = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(pcComponents);
-      
+      const result = db
+        .select({ count: sqlOp<number>`count(*)` })
+        .from(pcComponents)
+        .all();
       return Number(result[0]?.count) || 0;
     } catch (error) {
       handleDatabaseError(error);
@@ -669,4 +539,4 @@ export class PostgresStorage implements IStorage {
   }
 }
 
-export const storage = new PostgresStorage();
+export const storage = new SQLiteStorage();
