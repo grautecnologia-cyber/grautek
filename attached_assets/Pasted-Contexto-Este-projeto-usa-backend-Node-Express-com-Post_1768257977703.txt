@@ -1,0 +1,117 @@
+Contexto:
+Este projeto usa backend Node/Express com Postgres (Neon serverless) e frontend React. Em produção, o primeiro acesso sofre cold start do banco, gerando erro 503 ou “fetch failed”, fazendo a página /produtos exibir incorretamente “Nenhum produto encontrado”.
+
+Objetivo:
+Tornar o sistema resiliente a falhas temporárias do banco, corrigir UX, garantir que a listagem de produtos nunca fique bloqueada e separar corretamente a funcionalidade “Monte seu PC”.
+
+🔧 BACKEND (obrigatório)
+
+Nunca responder 503 na rota pública /api/products.
+Em caso de erro de banco (fetch failed, timeout, conexão indisponível), a rota deve:
+
+logar o erro
+
+responder HTTP 200 com array vazio
+
+nunca deixar a request pendurada
+
+Exemplo esperado:
+
+catch (err) {
+  console.error("PRODUCTS_DB_ERROR:", err);
+  return res.json([]);
+}
+
+
+Garantir timeout real nas queries ao Neon usando AbortController (máx. 5s) e retry curto (até 2 tentativas).
+
+A rota /api/products deve ser SIMPLES, contendo apenas:
+
+SELECT leve
+
+campos necessários (id, name, price, imageUrls)
+
+LIMIT obrigatório (ex: 30)
+
+❌ Não permitir:
+
+JOINs complexos
+
+lógica do Monte seu PC
+
+carregamento de categorias avançadas
+
+Criar ou manter rota separada:
+
+/api/pc-builder
+
+
+Toda lógica de:
+
+compatibilidade
+
+regras
+
+múltiplas tabelas
+deve ficar exclusivamente nessa rota.
+
+🎨 FRONTEND (obrigatório)
+
+Nunca mostrar “Nenhum produto encontrado” quando houver erro de rede ou banco.
+Erro ≠ lista vazia.
+
+Implementar retry automático no frontend ao carregar produtos, tratando falhas temporárias do backend:
+
+async function fetchProducts(retry = 0) {
+  try {
+    const res = await fetch("/api/products");
+
+    if (!res.ok) {
+      if (res.status === 503) throw new Error("DB_WAKING");
+      throw new Error("REQUEST_FAILED");
+    }
+
+    const data = await res.json();
+    setProducts(data);
+    setError(null);
+
+  } catch (err) {
+    if (retry < 3) {
+      setError("Carregando produtos, aguarde alguns segundos…");
+      setTimeout(() => fetchProducts(retry + 1), 2000);
+    } else {
+      setError("Não foi possível carregar os produtos no momento.");
+    }
+  }
+}
+
+
+Enquanto estiver em retry:
+
+exibir mensagem amigável (“Carregando produtos…”)
+
+não exibir estado vazio
+
+não exibir “Nenhum produto encontrado”
+
+🧠 REGRAS FINAIS
+
+Não remover funcionalidades existentes
+
+Não trocar o banco (Neon deve ser mantido)
+
+Priorizar resiliência, UX e tempo de resposta
+
+Garantir que o site público nunca fique “morto” por falha temporária do banco
+
+✅ Resultado esperado após aplicar:
+
+Primeira carga pode demorar, mas não quebra UX
+
+Produtos aparecem automaticamente após o banco acordar
+
+/produtos nunca é bloqueado pelo Monte seu PC
+
+Backend sempre responde
+
+Sistema pronto para produção

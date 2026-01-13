@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+.pythonlibs/
+.local/
+__pycache__/
+data/*.db

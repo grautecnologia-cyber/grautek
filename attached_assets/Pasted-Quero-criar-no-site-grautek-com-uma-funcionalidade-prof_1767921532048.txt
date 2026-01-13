@@ -1,0 +1,203 @@
+Quero criar no site grautek.com uma funcionalidade profissional chamada “Monte seu PC”, dentro da aba Produtos, superior ao sistema do site https://www.fgtec.com.br/monte-seu-pc
+.
+
+OBJETIVO
+
+Criar um configurador avançado de computadores, focado em:
+
+Compatibilidade técnica real
+
+Conversão de vendas
+
+SEO
+
+Experiência premium
+
+ESTRUTURA DA PÁGINA
+
+URL amigável: /produtos/monte-seu-pc
+
+Sub-aba dentro de Produtos
+
+Layout responsivo (desktop / mobile)
+
+Visual moderno, profissional, clean
+
+ETAPAS DA MONTAGEM
+
+Plataforma
+
+Intel (LGA 1151 / 1200 / 1700)
+
+AMD Ryzen (AM4 / AM5)
+
+Intel Xeon (LGA 2011 / 2011-3 / 2066 / X79 / X99)
+
+Processador
+
+Placa-mãe
+
+Memória RAM
+
+Armazenamento
+
+Placa de vídeo
+
+Fonte (cálculo automático de potência)
+
+Gabinete
+
+Sistema Operacional (opcional)
+
+REGRAS AVANÇADAS DE COMPATIBILIDADE
+PROCESSADOR x PLACA-MÃE
+
+Validar:
+
+Socket
+
+Chipset
+
+Geração suportada
+
+XEON
+
+Detectar:
+
+Xeon E5 v1/v2 → X79
+
+Xeon E5 v3/v4 → X99
+
+Alertar:
+
+BIOS necessária
+
+Memória ECC ou Registered
+
+Limitações de overclock
+
+MEMÓRIA RAM
+
+Validar:
+
+DDR3 / DDR4 / DDR5
+
+Frequência máxima suportada
+
+ECC / Non-ECC
+
+Quad-channel (Xeon)
+
+FONTE
+
+Calcular consumo:
+
+CPU + GPU + margem de segurança
+
+Bloquear fontes insuficientes
+
+GABINETE
+
+Validar:
+
+Tamanho da placa-mãe (ATX, mATX, ITX)
+
+Comprimento da GPU
+
+DADOS
+
+Usar JSON estruturado para produtos:
+
+id
+
+nome
+
+marca
+
+preço
+
+socket
+
+chipset
+
+tdp
+
+compatibilidades
+
+UX / CONVERSÃO (OBRIGATÓRIO)
+
+Barra lateral fixa com:
+
+Componentes selecionados
+
+Preço total atualizado em tempo real
+
+CTA forte:
+
+“Adicionar ao carrinho”
+
+“Falar com especialista”
+
+Mensagens de confiança:
+
+“Compatibilidade verificada”
+
+“Montagem testada pela Grautek”
+
+Alertas claros:
+
+Incompatibilidade
+
+Peça faltando
+
+SEO TÉCNICO
+
+Meta title e description otimizados
+
+Heading hierarchy correta (H1 → H2 → H3)
+
+Schema Markup:
+
+Product
+
+Offer
+
+Breadcrumb
+
+Textos indexáveis explicando:
+
+PCs Gamer
+
+PCs Xeon custo-benefício
+
+PCs para trabalho
+
+URLs amigáveis
+
+DIFERENCIAIS (SUPERIOR À FGTEC)
+
+Sistema de compatibilidade mais profundo
+
+Plataforma Xeon completa
+
+Avisos técnicos educacionais
+
+Experiência premium
+
+Código limpo, comentado e escalável
+
+TECNOLOGIA
+
+Gerar código completo em:
+
+HTML + CSS + JavaScript
+
+OU React (componentes funcionais), se mais adequado
+
+Estrutura pronta para:
+
+Integração com carrinho
+
+Banco de dados
+
+WooCommerce ou backend futuro

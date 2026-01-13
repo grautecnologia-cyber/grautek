@@ -1,0 +1,61 @@
+1. Otimização de Imagens e Mídia 🖼️
+1.1 Conversão e Compressão:
+
+Garanta que todas as imagens estáticas (JPG, PNG) sejam convertidas para formatos de próxima geração, como WebP.
+
+Comprima todas as imagens sem perda perceptível de qualidade, usando ferramentas como Squoosh ou otimizadores automatizados no servidor.
+
+1.2 Lazy Loading (Carregamento Preguiçoso):
+
+Aplique o atributo loading="lazy" a todas as imagens, iframes e vídeos que estão abaixo da dobra (fora da área visível inicial da tela).
+
+Exceção: As imagens que compõem o LCP (Largest Contentful Paint), ou seja, a imagem principal visível ao carregar, devem ser carregadas imediatamente (loading="eager").
+
+1.3 Dimensionamento Explícito:
+
+Adicione os atributos width e height explícitos em todas as tags <img> para evitar o Layout Shift (CLS).
+
+2. Otimização e Minificação de Código 💻
+2.1 Minificação:
+
+Minifique todos os arquivos JavaScript (.js), removendo espaços em branco, quebras de linha e comentários.
+
+Minifique todos os arquivos CSS (.css), removendo espaços e otimizando seletores se possível.
+
+Minifique o HTML da página principal e de templates, removendo comentários de produção e espaços desnecessários.
+
+2.2 Compressão Gzip/Brotli (Configuração do Servidor/Replit):
+
+Verifique e configure o servidor (ou o ambiente de hospedagem no Replit) para servir arquivos HTML, CSS e JS usando compressão Gzip ou, preferencialmente, Brotli para reduzir o tamanho da transferência de dados.
+
+2.3 Remoção de Código Não Utilizado:
+
+Analise e remova blocos de código CSS e JavaScript que não estão sendo utilizados na página (ex: bibliotecas ou estilos herdados).
+
+3. Estratégias de Carregamento e Cache ⏱️
+3.1 Critical CSS (CSS Crítico):
+
+Identifique e incline (adicione diretamente na tag <head> do HTML) o CSS mínimo necessário para renderizar o conteúdo acima da dobra.
+
+Carregue de forma assíncrona o restante do CSS da página.
+
+3.2 Defer/Async JS:
+
+Para scripts JavaScript que não são essenciais para a renderização inicial (ex: analytics, widgets de terceiros), use os atributos defer ou async na tag <script> para evitar que bloqueiem a renderização da página.
+
+Scripts que manipulam o DOM inicial devem ser movidos para o final do <body>.
+
+3.3 Cache de Navegador:
+
+Configure cabeçalhos HTTP (Cache-Control, Expires) para que o navegador do usuário armazene em cache arquivos estáticos (imagens, CSS, JS) por um longo período (ex: 1 ano), forçando um novo download apenas quando o nome do arquivo for alterado.
+
+4. Otimização de Fontes 🖋️
+4.1 Font Display e Subsetting:
+
+Certifique-se de que o CSS da fonte utilize a propriedade font-display: swap ou optional para evitar o FOIT (Flash of Invisible Text), garantindo que o texto seja exibido enquanto a fonte personalizada carrega.
+
+Se estiver usando fontes grandes, considere o subsetting para carregar apenas os caracteres (letras, números, símbolos) que são realmente utilizados no site.
+
+4.2 Pré-Carregamento:
+
+Use a tag <link rel="preload" as="font" ...> para a fonte principal (primeira a ser usada) para garantir que ela comece a ser baixada o mais cedo possível.

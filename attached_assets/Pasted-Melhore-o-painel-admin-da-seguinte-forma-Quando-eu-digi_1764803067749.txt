@@ -1,0 +1,97 @@
+Melhore o painel admin da seguinte forma:
+
+Quando eu digitar o nome de um produto no campo "Nome" ao criar ou editar um produto, 
+o sistema deve FAZER UMA BUSCA INTELIGENTE usando IA e buscar automaticamente:
+
+- Descrição completa do produto
+- Marca
+- Modelo
+- Categoria sugerida
+- Características técnicas
+- Especificações oficiais
+- Palavras-chave do produto
+- Título otimizado
+- Preço médio de mercado (opcional)
+- Imagens reais (como já faz hoje)
+
+REQUISITOS OBRIGATÓRIOS:
+
+1. Crie um endpoint no backend chamado:
+   /api/autofill
+
+2. Esse endpoint deve receber apenas o nome do produto:
+   { "query": "placa de vídeo RX 5700 XT 8GB" }
+
+3. A IA deve retornar um JSON COMPLETO com:
+
+{
+  "name": "...",
+  "brand": "...",
+  "model": "...",
+  "description": "...",
+  "category": "...",
+  "specs": "...",
+  "keywords": "...",
+  "market_price": "...",
+  "images": ["url1", "url2", ...]
+}
+
+4. No frontend:
+   Assim que o usuário para de digitar por 800 ms (debounce),
+   envie o texto para o endpoint /api/autofill e preencha automaticamente:
+
+   - Campo Descrição
+   - Campo Marca
+   - Campo Modelo
+   - Campo Categorias
+   - Campo Especificações
+   - Campo Keywords
+   - Campo Preço sugerido
+   - Galeria de imagens (já implementada)
+
+5. O usuário pode editar manualmente qualquer campo após o preenchimento automático.
+
+6. A IA deve usar busca real da web (scraping seguro ou API de dados públicos) + análise semântica
+   para trazer dados verdadeiros e confiáveis do produto.
+
+7. O painel precisa ficar rápido:
+   - usar caching
+   - evitar múltiplas chamadas
+   - evitar que cada letra faça uma requisição
+
+8. Gere o código completo:
+   - Backend (rota /api/autofill)
+   - Controlador, lógica de busca e IA
+   - Ajuste dos formulários no painel admin
+   - Evento 'input' com debounce no campo Nome
+   - Preenchimento automático de todos os campos
+   - Exemplo de JSON retornado pela IA
+🟩 O que esse prompt vai fazer
+✔ Descrição automática
+✔ Marca automática
+✔ Modelo automático
+✔ Especificações automáticas
+✔ Categoria sugerida
+✔ Ficha técnica automática
+✔ Preço médio automático (opcional)
+✔ Todas as imagens corretas
+✔ Preenchimento instantâneo ao digitar
+
+Exemplo real:
+Se você digitar "RX 5700 XT 8GB" → automaticamente deve preencher tudo como:
+
+Marca: AMD
+
+Modelo: Radeon RX 5700 XT
+
+Chipset: Navi 10
+
+Memória: 8GB GDDR6
+
+Descrição completa
+
+Specs
+
+Imagens reais
+
+Preço médio do mercado

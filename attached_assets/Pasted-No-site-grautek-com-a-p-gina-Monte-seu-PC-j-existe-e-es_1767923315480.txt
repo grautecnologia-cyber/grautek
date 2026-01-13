@@ -1,0 +1,157 @@
+No site grautek.com, a página “Monte seu PC” já existe e está funcionando no frontend.
+
+NÃO alterar:
+
+Layout existente
+
+Estrutura do site
+
+Painel administrativo geral do site
+
+Quero criar apenas um painel administrativo LOCAL, embutido dentro da própria página “Monte seu PC”, para gerenciar os componentes exibidos nela.
+
+OBJETIVO
+
+Permitir que eu, como administrador:
+
+Acesse um modo admin dentro da página “Monte seu PC”
+
+Adicione, edite ou remova componentes
+
+Tenha os dados salvos no backend
+
+Veja as alterações refletirem imediatamente no configurador
+
+1. MODO ADMIN LOCAL
+
+Criar um toggle oculto ou rota interna, por exemplo:
+
+Botão “Modo Admin” (visível só para quem tem senha)
+
+Ou acesso via parâmetro seguro (?admin=true)
+
+Ao ativar:
+
+Exibir painel administrativo embutido na página
+
+Ocultar para usuários comuns
+
+2. FUNCIONALIDADES DO PAINEL LOCAL
+
+CRUD completo:
+
+Criar componente
+
+Editar componente
+
+Remover componente
+
+Ativar / desativar componente
+
+Categorias:
+
+Processador
+
+Placa-mãe
+
+Memória RAM
+
+Armazenamento
+
+Placa de vídeo
+
+Fonte
+
+Gabinete
+
+Sistema operacional
+
+3. BACKEND (OBRIGATÓRIO)
+
+Criar backend com Node.js + Express
+
+Banco de dados persistente (SQLite ou PostgreSQL)
+
+Dados devem:
+
+Persistir após reload
+
+Ser compartilhados entre modo admin e modo usuário
+
+4. ESTRUTURA DOS DADOS
+
+Cada componente deve conter:
+
+id
+
+nome
+
+categoria
+
+marca
+
+preço
+
+status (ativo/inativo)
+
+especificações técnicas:
+
+socket
+
+chipset
+
+tipo de memória
+
+tdp
+
+compatibilidades
+
+5. INTEGRAÇÃO COM A PÁGINA EXISTENTE
+
+O “Monte seu PC” deve:
+
+Consumir dados via API REST
+
+Mostrar apenas itens ativos
+
+Alterações feitas no modo admin devem:
+
+Atualizar automaticamente a lista de componentes
+
+6. SEGURANÇA DO MODO ADMIN
+
+Autenticação simples:
+
+Senha local
+
+Token de sessão
+
+Modo admin invisível para usuários comuns
+
+7. REGRAS DE COMPATIBILIDADE
+
+Lógica de compatibilidade centralizada no backend
+
+Frontend apenas consome dados filtrados
+
+8. ENTREGA
+
+Gere:
+
+Código completo do backend
+
+Código do modo admin embutido
+
+Estrutura de pastas
+
+Instruções claras de:
+
+Como ativar o modo admin
+
+Como gerenciar os componentes
+
+Como integrar sem afetar o site existente
+
+Reforço final:
+Não criar painel admin global.
+O painel deve existir somente dentro da página “Monte seu PC”.
