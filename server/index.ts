@@ -10,41 +10,21 @@ const httpServer = createServer(app);
 const port = parseInt(process.env.PORT || "5000", 10);
 const isProduction = process.env.NODE_ENV === "production";
 
-let indexHtmlContent: string | null = null;
+let indexHtmlContent: string = '<!DOCTYPE html><html><head><title>Grautek</title></head><body>Loading...</body></html>';
 
+// Health check - must be first, before any middleware
 app.get('/health', (_req, res) => {
   res.status(200).send('OK');
 });
 
-if (isProduction) {
-  const distPath = path.join(process.cwd(), "dist", "public");
-  const indexPath = path.join(distPath, "index.html");
-  
-  if (fs.existsSync(distPath) && fs.existsSync(indexPath)) {
-    console.log(`Serving static files from: ${distPath}`);
-    
-    indexHtmlContent = fs.readFileSync(indexPath, 'utf-8');
-    console.log(`Pre-loaded index.html (${indexHtmlContent.length} bytes)`);
-    
-    app.get('/', (_req, res) => {
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-cache');
-      res.status(200).send(indexHtmlContent);
-    });
-    
-    app.use(express.static(distPath, {
-      maxAge: '1d',
-      etag: true,
-      index: false,
-    }));
-  } else {
-    console.error(`Build directory not found: ${distPath}`);
-    app.get('/', (_req, res) => {
-      res.status(200).send('<!DOCTYPE html><html><head><title>Grautek</title></head><body>Loading...</body></html>');
-    });
-  }
-}
+// Root route - serve pre-loaded HTML instantly
+app.get('/', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.status(200).send(indexHtmlContent);
+});
 
+// Start listening IMMEDIATELY - before loading anything else
 httpServer.listen(
   {
     port,
@@ -55,6 +35,30 @@ httpServer.listen(
     console.log(`Server listening on port ${port}`);
   },
 );
+
+// Load index.html content in background (non-blocking)
+if (isProduction) {
+  const distPath = path.join(process.cwd(), "dist", "public");
+  const indexPath = path.join(distPath, "index.html");
+  
+  try {
+    if (fs.existsSync(indexPath)) {
+      indexHtmlContent = fs.readFileSync(indexPath, 'utf-8');
+      console.log(`Pre-loaded index.html (${indexHtmlContent.length} bytes)`);
+    }
+    
+    if (fs.existsSync(distPath)) {
+      console.log(`Serving static files from: ${distPath}`);
+      app.use(express.static(distPath, {
+        maxAge: '1d',
+        etag: true,
+        index: false,
+      }));
+    }
+  } catch (err) {
+    console.error('Error loading static files:', err);
+  }
+}
 
 app.use(cors({
   origin: true,
@@ -134,7 +138,8 @@ app.use((req, res, next) => {
   if (!isProduction) {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
-  } else if (indexHtmlContent) {
+  } else {
+    // Catch-all for SPA routing
     app.use("*", (_req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.status(200).send(indexHtmlContent);
