@@ -1,6 +1,6 @@
 import { PostgresStorage } from "./postgres-storage";
 import { eq, like, or, desc, sql, and } from "drizzle-orm";
-import { db, reportDatabaseError, clearDatabaseError } from "./db";
+import { db } from "./db";
 import {
   products,
   serviceBookings,
@@ -74,11 +74,7 @@ function isConnectionError(error: unknown): boolean {
 }
 
 function handleDatabaseError(error: unknown): never {
-  if (isConnectionError(error)) {
-    reportDatabaseError(
-      error instanceof Error ? error : new Error(String(error)),
-    );
-  }
+  console.error("DATABASE_ERROR:", error);
   throw error;
 }
 
@@ -238,7 +234,7 @@ export class PostgresStorage implements IStorage {
           .from(products)
           .orderBy(desc(products.createdAt)),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct as any);
     } catch (error) {
@@ -255,7 +251,7 @@ export class PostgresStorage implements IStorage {
       const rows = await withRetry(() =>
         db.select().from(products).where(eq(products.uuid, id)),
       );
-      clearDatabaseError();
+      
       return rows[0] ? dbProductToProduct(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -271,7 +267,7 @@ export class PostgresStorage implements IStorage {
           .where(eq(products.category, category))
           .orderBy(desc(products.createdAt)),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct);
     } catch (error) {
@@ -307,7 +303,7 @@ export class PostgresStorage implements IStorage {
           .orderBy(desc(products.createdAt))
           .limit(limit),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct as any);
     } catch (error) {
@@ -332,7 +328,7 @@ export class PostgresStorage implements IStorage {
           )
           .orderBy(desc(products.createdAt)),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbProductToProduct);
     } catch (error) {
@@ -369,7 +365,7 @@ export class PostgresStorage implements IStorage {
         .select()
         .from(products)
         .where(eq(products.uuid, uuid));
-      clearDatabaseError();
+      
       return dbProductToProduct(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -404,7 +400,7 @@ export class PostgresStorage implements IStorage {
           updatedAt: new Date(),
         })
         .where(eq(products.uuid, id));
-      clearDatabaseError();
+      
       return this.getProduct(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -416,7 +412,7 @@ export class PostgresStorage implements IStorage {
       const existing = await this.getProduct(id);
       if (!existing) return false;
       await db.delete(products).where(eq(products.uuid, id));
-      clearDatabaseError();
+      
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -428,7 +424,7 @@ export class PostgresStorage implements IStorage {
       const result = await db
         .select({ count: sql<number>`count(*)` })
         .from(products);
-      clearDatabaseError();
+      
       return Number(result[0]?.count) || 0;
     } catch (error) {
       handleDatabaseError(error);
@@ -443,7 +439,7 @@ export class PostgresStorage implements IStorage {
           .from(serviceBookings)
           .orderBy(desc(serviceBookings.createdAt)),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbServiceBookingToServiceBooking);
     } catch (error) {
@@ -457,7 +453,7 @@ export class PostgresStorage implements IStorage {
         .select()
         .from(serviceBookings)
         .where(eq(serviceBookings.uuid, id));
-      clearDatabaseError();
+      
       return rows[0] ? dbServiceBookingToServiceBooking(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -484,7 +480,7 @@ export class PostgresStorage implements IStorage {
         .select()
         .from(serviceBookings)
         .where(eq(serviceBookings.uuid, uuid));
-      clearDatabaseError();
+      
       return dbServiceBookingToServiceBooking(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -500,7 +496,7 @@ export class PostgresStorage implements IStorage {
         .update(serviceBookings)
         .set({ status })
         .where(eq(serviceBookings.uuid, id));
-      clearDatabaseError();
+      
       return this.getServiceBooking(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -512,7 +508,7 @@ export class PostgresStorage implements IStorage {
       const existing = await this.getServiceBooking(id);
       if (!existing) return false;
       await db.delete(serviceBookings).where(eq(serviceBookings.uuid, id));
-      clearDatabaseError();
+      
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -527,7 +523,7 @@ export class PostgresStorage implements IStorage {
           .from(pcComponents)
           .orderBy(pcComponents.type, pcComponents.name),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbPCComponentToComponent);
     } catch (error) {
@@ -545,7 +541,7 @@ export class PostgresStorage implements IStorage {
         .select()
         .from(pcComponents)
         .where(eq(pcComponents.uuid, id));
-      clearDatabaseError();
+      
       return rows[0] ? dbPCComponentToComponent(rows[0]) : undefined;
     } catch (error) {
       handleDatabaseError(error);
@@ -561,7 +557,7 @@ export class PostgresStorage implements IStorage {
           .where(eq(pcComponents.type, type))
           .orderBy(pcComponents.name),
       );
-      clearDatabaseError();
+      
       if (!rows || !Array.isArray(rows)) return [];
       return rows.map(dbPCComponentToComponent);
     } catch (error) {
@@ -603,7 +599,7 @@ export class PostgresStorage implements IStorage {
         .select()
         .from(pcComponents)
         .where(eq(pcComponents.uuid, uuid));
-      clearDatabaseError();
+      
       return dbPCComponentToComponent(rows[0]);
     } catch (error) {
       handleDatabaseError(error);
@@ -641,7 +637,7 @@ export class PostgresStorage implements IStorage {
           updatedAt: new Date(),
         })
         .where(eq(pcComponents.uuid, id));
-      clearDatabaseError();
+      
       return this.getPCComponent(id);
     } catch (error) {
       handleDatabaseError(error);
@@ -653,7 +649,7 @@ export class PostgresStorage implements IStorage {
       const existing = await this.getPCComponent(id);
       if (!existing) return false;
       await db.delete(pcComponents).where(eq(pcComponents.uuid, id));
-      clearDatabaseError();
+      
       return true;
     } catch (error) {
       handleDatabaseError(error);
@@ -665,7 +661,7 @@ export class PostgresStorage implements IStorage {
       const result = await db
         .select({ count: sql<number>`count(*)` })
         .from(pcComponents);
-      clearDatabaseError();
+      
       return Number(result[0]?.count) || 0;
     } catch (error) {
       handleDatabaseError(error);

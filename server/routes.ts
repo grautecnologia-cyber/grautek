@@ -282,7 +282,7 @@ export async function registerRoutes(
       res.json(product);
     } catch (err) {
       console.error("PRODUCT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -300,7 +300,7 @@ export async function registerRoutes(
       res.status(201).json(product);
     } catch (err) {
       console.error("CREATE_PRODUCT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -325,7 +325,7 @@ export async function registerRoutes(
       res.json(product);
     } catch (err) {
       console.error("UPDATE_PRODUCT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -339,7 +339,7 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       console.error("DELETE_PRODUCT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -352,7 +352,7 @@ export async function registerRoutes(
       res.json(bookings);
     } catch (err) {
       console.error("SERVICE_BOOKINGS_DB_ERROR:", err);
-      res.status(503).json([]);
+      res.json([]);
     }
   });
 
@@ -366,7 +366,7 @@ export async function registerRoutes(
       res.json(booking);
     } catch (err) {
       console.error("SERVICE_BOOKING_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -384,7 +384,7 @@ export async function registerRoutes(
       res.status(201).json(booking);
     } catch (err) {
       console.error("CREATE_BOOKING_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -414,7 +414,7 @@ export async function registerRoutes(
       res.json(booking);
     } catch (err) {
       console.error("UPDATE_BOOKING_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -454,7 +454,7 @@ export async function registerRoutes(
           "PC_ADMIN_USERNAME ou PC_ADMIN_PASSWORD não configurados",
         );
         return res
-          .status(503)
+          .status(500)
           .json({ error: "Serviço de autenticação não configurado" });
       }
 
@@ -494,7 +494,7 @@ export async function registerRoutes(
       res.json(components);
     } catch (err) {
       console.error("PC_COMPONENTS_DB_ERROR:", err);
-      res.status(503).json([]);
+      res.json([]);
     }
   });
 
@@ -505,7 +505,7 @@ export async function registerRoutes(
       res.json(components);
     } catch (err) {
       console.error("PC_COMPONENTS_ADMIN_DB_ERROR:", err);
-      res.status(503).json([]);
+      res.json([]);
     }
   });
 
@@ -519,7 +519,7 @@ export async function registerRoutes(
       res.json(component);
     } catch (err) {
       console.error("PC_COMPONENT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -530,7 +530,7 @@ export async function registerRoutes(
       res.json(components);
     } catch (err) {
       console.error("PC_COMPONENTS_TYPE_DB_ERROR:", err);
-      res.status(503).json([]);
+      res.json([]);
     }
   });
 
@@ -548,7 +548,7 @@ export async function registerRoutes(
       res.status(201).json(component);
     } catch (err) {
       console.error("CREATE_PC_COMPONENT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -573,7 +573,7 @@ export async function registerRoutes(
       res.json(component);
     } catch (err) {
       console.error("UPDATE_PC_COMPONENT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
@@ -587,7 +587,7 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       console.error("DELETE_PC_COMPONENT_DB_ERROR:", err);
-      res.status(503).json({ error: "Serviço temporariamente indisponível" });
+      res.status(500).json({ error: "Erro interno do servidor" });
     }
   });
 
