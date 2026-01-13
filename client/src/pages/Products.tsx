@@ -2,17 +2,17 @@ import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Search, 
-  SlidersHorizontal, 
-  Package, 
+import {
+  Search,
+  SlidersHorizontal,
+  Package,
   X,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   ChevronUp,
   Filter,
-  RotateCcw
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,19 +52,19 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import { useCart } from "@/contexts/CartContext";
-import { 
-  type Product, 
-  productCategories, 
+import {
+  type Product,
+  productCategories,
   categoryLabels,
   categorySubcategories,
-  type ProductCategory 
+  type ProductCategory,
 } from "@shared/schema";
 
 // Function to detect subcategory from product name
 function detectSubcategory(product: Product): string | null {
   const name = product.name.toLowerCase();
   const category = product.category;
-  
+
   // Videogames detection
   if (category === "videogames") {
     if (/ps5|playstation 5/i.test(name)) return "PlayStation 5";
@@ -81,9 +81,10 @@ function detectSubcategory(product: Product): string | null {
     if (/jogo.*ps3|ps3.*jogo/i.test(name)) return "Jogos PS3";
     if (/jogo.*xbox|xbox.*jogo/i.test(name)) return "Jogos Xbox";
     if (/jogo.*nintendo|nintendo.*jogo/i.test(name)) return "Jogos Nintendo";
-    if (/cadeira|headset|suporte|cabo.*console/i.test(name)) return "Acessórios Console";
+    if (/cadeira|headset|suporte|cabo.*console/i.test(name))
+      return "Acessórios Console";
   }
-  
+
   // Controles detection
   if (category === "controles") {
     if (/ps5|dualsense/i.test(name)) return "Controle PS5";
@@ -99,17 +100,18 @@ function detectSubcategory(product: Product): string | null {
     if (/joystick/i.test(name)) return "Joysticks";
     return "Controle Genérico";
   }
-  
+
   // Notebooks detection
   if (category === "notebooks") {
     if (/gamer|gaming/i.test(name)) return "Notebook Gamer";
     if (/macbook|apple/i.test(name)) return "MacBook";
     if (/chromebook/i.test(name)) return "Chromebook";
     if (/ultrabook|ultra.*slim/i.test(name)) return "Ultrabook";
-    if (/empresarial|corporativo|business/i.test(name)) return "Notebook Empresarial";
+    if (/empresarial|corporativo|business/i.test(name))
+      return "Notebook Empresarial";
     return "Notebook Básico";
   }
-  
+
   // PCs detection
   if (category === "pcs") {
     if (/gamer|gaming/i.test(name)) return "PC Gamer";
@@ -119,21 +121,25 @@ function detectSubcategory(product: Product): string | null {
     if (/escritório|office/i.test(name)) return "PC Escritório";
     return "PC Básico";
   }
-  
+
   // Peças detection
   if (category === "pecas") {
-    if (/processador|cpu|ryzen|intel.*core|i[357]|i9/i.test(name)) return "Processadores";
-    if (/placa.*video|gpu|rtx|gtx|rx\s?\d|radeon|geforce/i.test(name)) return "Placas de Vídeo";
+    if (/processador|cpu|ryzen|intel.*core|i[357]|i9/i.test(name))
+      return "Processadores";
+    if (/placa.*video|gpu|rtx|gtx|rx\s?\d|radeon|geforce/i.test(name))
+      return "Placas de Vídeo";
     if (/memória|memoria|ram|ddr/i.test(name)) return "Memória RAM";
     if (/ssd|hd|nvme|disco|armazenamento/i.test(name)) return "SSD / HD";
-    if (/placa.*mãe|placa.*mae|motherboard|x99|b450|z690/i.test(name)) return "Placas-Mãe";
+    if (/placa.*mãe|placa.*mae|motherboard|x99|b450|z690/i.test(name))
+      return "Placas-Mãe";
     if (/fonte|psu|power.*supply/i.test(name)) return "Fontes";
     if (/gabinete|case|torre/i.test(name)) return "Gabinetes";
     if (/cooler|ventoinha|fan|refrigera/i.test(name)) return "Coolers";
-    if (/placa.*rede|ethernet|wifi.*adapter/i.test(name)) return "Placas de Rede";
+    if (/placa.*rede|ethernet|wifi.*adapter/i.test(name))
+      return "Placas de Rede";
     if (/placa.*som|sound.*card/i.test(name)) return "Placas de Som";
   }
-  
+
   // Impressoras detection
   if (category === "impressoras") {
     if (/jato.*tinta|inkjet/i.test(name)) return "Impressora Jato de Tinta";
@@ -144,7 +150,7 @@ function detectSubcategory(product: Product): string | null {
     if (/toner/i.test(name)) return "Toners";
     if (/papel/i.test(name)) return "Papel";
   }
-  
+
   // Celulares detection
   if (category === "celulares") {
     if (/iphone/i.test(name)) return "iPhone";
@@ -156,7 +162,7 @@ function detectSubcategory(product: Product): string | null {
     if (/suporte/i.test(name)) return "Suportes";
     return "Outros Smartphones";
   }
-  
+
   // Tablets detection
   if (category === "tablets") {
     if (/ipad/i.test(name)) return "iPad";
@@ -166,7 +172,7 @@ function detectSubcategory(product: Product): string | null {
     if (/caneta|stylus/i.test(name)) return "Canetas Stylus";
     return "Tablets Android";
   }
-  
+
   // Acessórios detection
   if (category === "acessorios") {
     if (/cabo/i.test(name)) return "Cabos";
@@ -183,7 +189,7 @@ function detectSubcategory(product: Product): string | null {
     if (/suporte/i.test(name)) return "Suportes";
     if (/mousepad/i.test(name)) return "Mousepads";
   }
-  
+
   // Outros detection
   if (category === "outros") {
     if (/eletr[oô]nico/i.test(name)) return "Eletrônicos";
@@ -191,7 +197,7 @@ function detectSubcategory(product: Product): string | null {
     if (/casa|home/i.test(name)) return "Casa";
     return "Outros";
   }
-  
+
   return null;
 }
 
@@ -208,11 +214,15 @@ const sortOptions = [
 export default function Products() {
   const [location] = useLocation();
   const { setProducts } = useCart();
-  
+
   // State
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategories, setSelectedCategories] = useState<ProductCategory[]>([]);
-  const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<
+    ProductCategory[]
+  >([]);
+  const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>(
+    [],
+  );
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const [sortBy, setSortBy] = useState("name_asc");
   const [currentPage, setCurrentPage] = useState(1);
@@ -224,64 +234,105 @@ export default function Products() {
     const searchParams = new URLSearchParams(window.location.search);
     const categoryParam = searchParams.get("category");
     const searchParam = searchParams.get("search");
-    
-    if (categoryParam && productCategories.includes(categoryParam as ProductCategory)) {
+
+    if (
+      categoryParam &&
+      productCategories.includes(categoryParam as ProductCategory)
+    ) {
       setSelectedCategories([categoryParam as ProductCategory]);
       setExpandedCategories([categoryParam]);
     }
-    
+
     if (searchParam) {
       setSearchQuery(searchParam);
     }
   }, [location]);
 
-  const { data: products, isLoading } = useQuery<Product[]>({
+  const {
+    data: products,
+    isLoading,
+    isFetching,
+    error,
+    isError,
+  } = useQuery<Product[]>({
     queryKey: ["/api/products"],
+    queryFn: async () => {
+      const res = await fetch("/api/products");
+
+      if (!res.ok) {
+        throw new Error("DB_DOWN");
+      }
+
+      const data = await res.json();
+
+      // Neon cold start: força retry se vier vazio
+      if (!Array.isArray(data) || data.length === 0) {
+        throw new Error("EMPTY_COLD_START");
+      }
+
+      return data as Product[];
+    },
+    retry: 5,
+    retryDelay: (attempt) => Math.min(1500 * attempt, 8000),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
+  // Produtos seguros - nunca undefined
+  const safeProducts = products ?? [];
+
   useEffect(() => {
-    if (products) {
-      setProducts(products);
+    if (safeProducts.length > 0) {
+      setProducts(safeProducts);
     }
-  }, [products, setProducts]);
+  }, [safeProducts, setProducts]);
 
   // Calculate min and max prices from products
   const { minPrice, maxPrice } = useMemo(() => {
-    if (!products || products.length === 0) return { minPrice: 0, maxPrice: 10000 };
-    const prices = products.map(p => p.price);
+    if (safeProducts.length === 0)
+      return { minPrice: 0, maxPrice: 10000 };
+    const prices = safeProducts.map((p) => p.price);
     return {
       minPrice: Math.floor(Math.min(...prices)),
-      maxPrice: Math.ceil(Math.max(...prices))
+      maxPrice: Math.ceil(Math.max(...prices)),
     };
-  }, [products]);
+  }, [safeProducts]);
 
   // Initialize price range with actual min/max
   useEffect(() => {
-    if (products && products.length > 0) {
+    if (safeProducts.length > 0) {
       setPriceRange([minPrice, maxPrice]);
     }
-  }, [minPrice, maxPrice, products]);
+  }, [minPrice, maxPrice, safeProducts]);
 
   // Get available subcategories based on selected categories
   const availableSubcategories = useMemo(() => {
     if (selectedCategories.length === 0) {
       // Return all subcategories grouped by category
-      return productCategories.reduce((acc, cat) => {
+      return productCategories.reduce(
+        (acc, cat) => {
+          acc[cat] = categorySubcategories[cat];
+          return acc;
+        },
+        {} as Record<ProductCategory, string[]>,
+      );
+    }
+    return selectedCategories.reduce(
+      (acc, cat) => {
         acc[cat] = categorySubcategories[cat];
         return acc;
-      }, {} as Record<ProductCategory, string[]>);
-    }
-    return selectedCategories.reduce((acc, cat) => {
-      acc[cat] = categorySubcategories[cat];
-      return acc;
-    }, {} as Record<ProductCategory, string[]>);
+      },
+      {} as Record<ProductCategory, string[]>,
+    );
   }, [selectedCategories]);
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
-    if (!products) return [];
+    if (safeProducts.length === 0) return [];
 
-    let result = [...products];
+    let result = [...safeProducts];
 
     // Search filter
     if (searchQuery) {
@@ -291,7 +342,7 @@ export default function Products() {
           p.name.toLowerCase().includes(query) ||
           p.description?.toLowerCase().includes(query) ||
           p.brand?.toLowerCase().includes(query) ||
-          p.model?.toLowerCase().includes(query)
+          p.model?.toLowerCase().includes(query),
       );
     }
 
@@ -304,20 +355,29 @@ export default function Products() {
     if (selectedSubcategories.length > 0) {
       result = result.filter((p) => {
         const productSubcategory = p.subcategory || detectSubcategory(p);
-        return productSubcategory && selectedSubcategories.includes(productSubcategory);
+        return (
+          productSubcategory &&
+          selectedSubcategories.includes(productSubcategory)
+        );
       });
     }
 
     // Price range filter
     result = result.filter(
-      (p) => p.price >= priceRange[0] && p.price <= priceRange[1]
+      (p) => p.price >= priceRange[0] && p.price <= priceRange[1],
     );
 
     // Only show products with stock
     result = result.filter((p) => p.stock >= 0);
 
     return result;
-  }, [products, searchQuery, selectedCategories, selectedSubcategories, priceRange]);
+  }, [
+    safeProducts,
+    searchQuery,
+    selectedCategories,
+    selectedSubcategories,
+    priceRange,
+  ]);
 
   // Sort products separately to avoid expensive re-filtering
   const sortedProducts = useMemo(() => {
@@ -347,28 +407,34 @@ export default function Products() {
   const totalPages = Math.ceil(sortedProducts.length / ITEMS_PER_PAGE);
   const paginatedProducts = sortedProducts.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategories, selectedSubcategories, priceRange, sortBy]);
+  }, [
+    searchQuery,
+    selectedCategories,
+    selectedSubcategories,
+    priceRange,
+    sortBy,
+  ]);
 
   const handleCategoryToggle = (category: ProductCategory) => {
     setSelectedCategories((prev) => {
       const newCategories = prev.includes(category)
         ? prev.filter((c) => c !== category)
         : [...prev, category];
-      
+
       // Clear subcategories that belong to unchecked categories
       if (prev.includes(category)) {
         const subs = categorySubcategories[category];
-        setSelectedSubcategories((prevSubs) => 
-          prevSubs.filter((s) => !subs.includes(s))
+        setSelectedSubcategories((prevSubs) =>
+          prevSubs.filter((s) => !subs.includes(s)),
         );
       }
-      
+
       return newCategories;
     });
   };
@@ -377,7 +443,7 @@ export default function Products() {
     setSelectedSubcategories((prev) =>
       prev.includes(subcategory)
         ? prev.filter((s) => s !== subcategory)
-        : [...prev, subcategory]
+        : [...prev, subcategory],
     );
   };
 
@@ -385,7 +451,7 @@ export default function Products() {
     setExpandedCategories((prev) =>
       prev.includes(category)
         ? prev.filter((c) => c !== category)
-        : [...prev, category]
+        : [...prev, category],
     );
   };
 
@@ -399,15 +465,15 @@ export default function Products() {
   };
 
   const hasActiveFilters =
-    searchQuery || 
-    selectedCategories.length > 0 || 
+    searchQuery ||
+    selectedCategories.length > 0 ||
     selectedSubcategories.length > 0 ||
     priceRange[0] > minPrice ||
     priceRange[1] < maxPrice;
 
-  const activeFiltersCount = 
-    selectedCategories.length + 
-    selectedSubcategories.length + 
+  const activeFiltersCount =
+    selectedCategories.length +
+    selectedSubcategories.length +
     (priceRange[0] > minPrice || priceRange[1] < maxPrice ? 1 : 0);
 
   const formatPrice = (value: number) => {
@@ -463,8 +529,8 @@ export default function Products() {
               const subcategories = categorySubcategories[category];
               const isExpanded = expandedCategories.includes(category);
               const isSelected = selectedCategories.includes(category);
-              const selectedSubsInCategory = selectedSubcategories.filter(
-                (s) => subcategories.includes(s)
+              const selectedSubsInCategory = selectedSubcategories.filter((s) =>
+                subcategories.includes(s),
               ).length;
 
               return (
@@ -522,8 +588,10 @@ export default function Products() {
                               <Checkbox
                                 id={`sub-${sub}`}
                                 checked={selectedSubcategories.includes(sub)}
-                                onCheckedChange={() => handleSubcategoryToggle(sub)}
-                                data-testid={`checkbox-subcategory-${sub.replace(/\s+/g, '-').toLowerCase()}`}
+                                onCheckedChange={() =>
+                                  handleSubcategoryToggle(sub)
+                                }
+                                data-testid={`checkbox-subcategory-${sub.replace(/\s+/g, "-").toLowerCase()}`}
                               />
                               <Label
                                 htmlFor={`sub-${sub}`}
@@ -607,7 +675,11 @@ export default function Products() {
               {/* Mobile Filter Button */}
               <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="outline" className="lg:hidden gap-2" data-testid="button-filters-mobile">
+                  <Button
+                    variant="outline"
+                    className="lg:hidden gap-2"
+                    data-testid="button-filters-mobile"
+                  >
                     <Filter className="w-4 h-4" />
                     Filtros
                     {activeFiltersCount > 0 && (
@@ -634,13 +706,15 @@ export default function Products() {
 
           {/* Active Filters */}
           {hasActiveFilters && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-wrap items-center gap-2 mb-6 p-3 bg-muted/50 rounded-md"
             >
-              <span className="text-sm font-medium text-muted-foreground">Filtros ativos:</span>
-              
+              <span className="text-sm font-medium text-muted-foreground">
+                Filtros ativos:
+              </span>
+
               {searchQuery && (
                 <Badge variant="secondary" className="gap-1 pr-1">
                   Busca: "{searchQuery}"
@@ -654,10 +728,11 @@ export default function Products() {
                   </Button>
                 </Badge>
               )}
-              
+
               {(priceRange[0] > minPrice || priceRange[1] < maxPrice) && (
                 <Badge variant="secondary" className="gap-1 pr-1">
-                  Preço: {formatPrice(priceRange[0])} - {formatPrice(priceRange[1])}
+                  Preço: {formatPrice(priceRange[0])} -{" "}
+                  {formatPrice(priceRange[1])}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -668,7 +743,7 @@ export default function Products() {
                   </Button>
                 </Badge>
               )}
-              
+
               {selectedCategories.map((cat) => (
                 <Badge key={cat} variant="secondary" className="gap-1 pr-1">
                   {categoryLabels[cat]}
@@ -682,7 +757,7 @@ export default function Products() {
                   </Button>
                 </Badge>
               ))}
-              
+
               {selectedSubcategories.map((sub) => (
                 <Badge key={sub} variant="outline" className="gap-1 pr-1">
                   {sub}
@@ -726,7 +801,32 @@ export default function Products() {
 
             {/* Product Grid */}
             <div className="flex-1">
-              {isLoading ? (
+              {/* Estado de erro */}
+              {isError && !isFetching ? (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-center py-16"
+                >
+                  <Package className="w-16 h-16 mx-auto text-destructive mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">
+                    Erro ao carregar produtos
+                  </h3>
+                  <p className="text-muted-foreground mb-4">
+                    {error?.message === "EMPTY_COLD_START"
+                      ? "Aguarde, estamos preparando os produtos..."
+                      : "Não foi possível conectar ao servidor. Tente novamente."}
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => window.location.reload()}
+                    className="gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Tentar Novamente
+                  </Button>
+                </motion.div>
+              ) : isLoading || (isFetching && safeProducts.length === 0) ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {Array.from({ length: 12 }).map((_, i) => (
                     <div key={i} className="space-y-3">
@@ -758,43 +858,54 @@ export default function Products() {
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        onClick={() =>
+                          setCurrentPage((p) => Math.max(1, p - 1))
+                        }
                         disabled={currentPage === 1}
                         data-testid="button-prev-page"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </Button>
-                      
+
                       <div className="flex items-center gap-1">
-                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                          let pageNum;
-                          if (totalPages <= 5) {
-                            pageNum = i + 1;
-                          } else if (currentPage <= 3) {
-                            pageNum = i + 1;
-                          } else if (currentPage >= totalPages - 2) {
-                            pageNum = totalPages - 4 + i;
-                          } else {
-                            pageNum = currentPage - 2 + i;
-                          }
-                          return (
-                            <Button
-                              key={pageNum}
-                              variant={currentPage === pageNum ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setCurrentPage(pageNum)}
-                              data-testid={`button-page-${pageNum}`}
-                            >
-                              {pageNum}
-                            </Button>
-                          );
-                        })}
+                        {Array.from(
+                          { length: Math.min(5, totalPages) },
+                          (_, i) => {
+                            let pageNum;
+                            if (totalPages <= 5) {
+                              pageNum = i + 1;
+                            } else if (currentPage <= 3) {
+                              pageNum = i + 1;
+                            } else if (currentPage >= totalPages - 2) {
+                              pageNum = totalPages - 4 + i;
+                            } else {
+                              pageNum = currentPage - 2 + i;
+                            }
+                            return (
+                              <Button
+                                key={pageNum}
+                                variant={
+                                  currentPage === pageNum
+                                    ? "default"
+                                    : "outline"
+                                }
+                                size="sm"
+                                onClick={() => setCurrentPage(pageNum)}
+                                data-testid={`button-page-${pageNum}`}
+                              >
+                                {pageNum}
+                              </Button>
+                            );
+                          },
+                        )}
                       </div>
 
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        onClick={() =>
+                          setCurrentPage((p) => Math.min(totalPages, p + 1))
+                        }
                         disabled={currentPage === totalPages}
                         data-testid="button-next-page"
                       >
@@ -804,7 +915,7 @@ export default function Products() {
                   )}
                 </>
               ) : (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   className="text-center py-16"
@@ -817,7 +928,11 @@ export default function Products() {
                     Tente ajustar os filtros ou fazer uma nova busca
                   </p>
                   {hasActiveFilters && (
-                    <Button variant="outline" onClick={clearFilters} className="gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={clearFilters}
+                      className="gap-2"
+                    >
                       <RotateCcw className="w-4 h-4" />
                       Limpar Filtros
                     </Button>

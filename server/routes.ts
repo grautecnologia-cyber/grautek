@@ -268,7 +268,7 @@ export async function registerRoutes(
         stack: err?.stack,
       });
 
-      return res.status(503).json([]);
+      return res.json([]);
     }
   });
 
