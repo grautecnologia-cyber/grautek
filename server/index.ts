@@ -12,12 +12,7 @@ const isProduction = process.env.NODE_ENV === "production";
 
 let indexHtmlContent: string = '<!DOCTYPE html><html><head><title>Grautek</title></head><body>Loading...</body></html>';
 
-// Health check - MUST be first, responds IMMEDIATELY for Replit deploy
-// NO database, NO frontend, NO imports, NO await
-app.get('/', (_req, res) => {
-  res.status(200).send('OK');
-});
-
+// Health check - responds IMMEDIATELY (no database, no frontend)
 app.get('/health', (_req, res) => {
   res.status(200).send('OK');
 });
