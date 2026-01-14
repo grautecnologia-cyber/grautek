@@ -12,16 +12,14 @@ const isProduction = process.env.NODE_ENV === "production";
 
 let indexHtmlContent: string = '<!DOCTYPE html><html><head><title>Grautek</title></head><body>Loading...</body></html>';
 
-// Health check - must be first, before any middleware
-app.get('/health', (_req, res) => {
+// Health check - MUST be first, responds IMMEDIATELY for Replit deploy
+// NO database, NO frontend, NO imports, NO await
+app.get('/', (_req, res) => {
   res.status(200).send('OK');
 });
 
-// Root route - serve pre-loaded HTML instantly
-app.get('/', (_req, res) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.status(200).send(indexHtmlContent);
+app.get('/health', (_req, res) => {
+  res.status(200).send('OK');
 });
 
 // Start listening IMMEDIATELY - before loading anything else
@@ -139,9 +137,21 @@ app.use((req, res, next) => {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
   } else {
-    // Catch-all for SPA routing
-    app.use("*", (_req, res) => {
+    // Homepage route for production (serves frontend)
+    app.get('/home', (_req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.status(200).send(indexHtmlContent);
+    });
+    
+    // Catch-all for SPA routing (excludes /api and /)
+    app.use("*", (req, res, next) => {
+      // Skip if it's an API route
+      if (req.originalUrl.startsWith('/api')) {
+        return next();
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
       res.status(200).send(indexHtmlContent);
     });
   }

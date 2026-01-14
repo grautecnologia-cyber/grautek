@@ -1,0 +1,120 @@
+Contexto:
+O projeto foi migrado para SQLite no Replit.
+O deploy falha com erro de Health check timeout on / endpoint.
+O backend não pode depender de banco ou frontend no endpoint /.
+
+🎯 OBJETIVO
+
+Garantir que GET / responda IMEDIATAMENTE com HTTP 200
+
+Impedir que frontend ou banco bloqueiem o health check
+
+Manter /api/products funcional com SQLite
+
+Não quebrar o preview nem o build
+
+Garantir deploy bem-sucedido no Replit
+
+🛠️ AÇÕES OBRIGATÓRIAS
+1️⃣ Corrigir o server entrypoint (server/index.ts, server/main.ts ou equivalente)
+
+Implemente NO TOPO DO ARQUIVO, antes de qualquer middleware, banco ou frontend:
+
+app.get("/", (_req, res) => {
+  res.status(200).send("OK");
+});
+
+
+⚠️ Este endpoint:
+
+NÃO pode acessar banco
+
+NÃO pode servir frontend
+
+NÃO pode importar storage
+
+NÃO pode ter await
+
+2️⃣ Garantir ordem correta do servidor (CRÍTICO)
+
+Reorganize o server para seguir exatamente esta ordem:
+
+// 1. Health check IMEDIATO
+app.get("/", (_req, res) => res.status(200).send("OK"));
+
+// 2. Middlewares leves
+app.use(cors());
+app.use(express.json());
+
+// 3. APIs (SQLite)
+app.use("/api/products", productsRoutes);
+app.use("/api/pc-components", pcBuilderRoutes);
+
+// 4. Frontend (APENAS NO FINAL)
+app.use(express.static("dist/public"));
+app.get("*", (_req, res) => {
+  res.sendFile(path.resolve("dist/public/index.html"));
+});
+
+3️⃣ Proibir uso do banco no /
+
+Verifique e remova qualquer código como:
+
+await initDatabase();
+await storage.getProducts();
+
+
+❌ NUNCA no /
+
+4️⃣ Garantir que /api/products NUNCA retorna 503
+
+Para e-commerce público com SQLite local:
+
+app.get("/api/products", async (_req, res) => {
+  try {
+    const products = await storage.getProducts();
+    return res.json(products);
+  } catch (err) {
+    console.error("DB_ERROR:", err);
+    return res.json([]); // nunca quebrar vitrine
+  }
+});
+
+5️⃣ Confirmar que SQLite está acessível
+
+Verifique se existe:
+
+/data/database.db
+
+
+E que o código usa:
+
+new Database(path.join(process.cwd(), "data", "database.db"));
+
+
+❌ NÃO usar paths relativos quebráveis (../data)
+
+6️⃣ NÃO usar frontend como health check
+
+Remova qualquer tentativa de:
+
+app.get("/", serveFrontend);
+
+
+ou
+
+app.use("/", express.static(...));
+
+✅ RESULTADO ESPERADO
+
+GET / responde instantaneamente
+
+Health check do Replit passa
+
+Deploy sobe com sucesso
+
+/api/products funciona no público
+
+SQLite funciona sem cold start
+
+Produtos finalmente aparecem no site público
