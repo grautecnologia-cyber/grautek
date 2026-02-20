@@ -5,3 +5,4 @@ dist/
 .local/
 __pycache__/
 data/*.db
+.env
